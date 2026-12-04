@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07101f">
+  <title>Galactic Defense — AR Space Invaders</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body data-view="menu">
+  <main id="stage" tabindex="-1" aria-label="Escenario de Galactic Defense"></main>
+  <section id="menu" aria-labelledby="menu-title">
+    <div id="menu-art" aria-hidden="true"></div>
+    <div class="menu-copy">
+      <p class="subtitle">AR Space Invaders</p>
+      <h1 id="menu-title">Galactic<br>Defense<span>.</span></h1>
+      <p class="intro">Defiende el sector en cuatro misiones. Juega en pantalla o sitúa el campo de batalla sobre la imagen objetivo con tu cámara.</p>
+      <div class="menu-actions">
+        <button id="demo" class="primary">Jugar sin cámara <span aria-hidden="true">→</span></button>
+        <button id="ar">Jugar en realidad aumentada <span aria-hidden="true">↗</span></button>
+      </div>
+      <nav class="menu-links" aria-label="Información de la misión">
+        <button type="button" data-dialog="controls-dialog">Controles</button>
+        <button type="button" data-dialog="academic-dialog">Proyecto académico</button>
+        <button type="button" id="menu-fullscreen" aria-pressed="false">Pantalla completa</button>
+        <a href="./targets/game_target.png" download>Descargar imagen objetivo</a>
+      </nav>
+      <p id="menu-feedback" role="status" hidden></p>
+    </div>
+  </section>
+
+  <header id="game-hud" aria-label="Indicadores de partida" hidden>
+    <div class="hud-metrics">
+      <div class="hud-cell"><span>Puntos</span><strong id="hud">0</strong></div>
+      <div class="hud-cell hud-level"><span id="level">Nivel 1 / 4</span><strong id="level-name">Invasión</strong></div>
+      <div class="hud-cell"><span>Enemigos</span><strong id="remaining">9</strong></div>
+      <div class="hud-cell"><span>Vidas</span><div id="lives" class="life-icons" role="img" aria-label="3 vidas"><i></i><i></i><i></i></div></div>
+      <label class="hud-cell shield"><span>Escudo <strong id="shield-value">100%</strong></span><progress id="shield" value="100" max="100"></progress></label>
+    </div>
+    <div id="boss-hud" class="boss-strip" hidden>
+      <label for="boss-health">Galactic Overlord</label>
+      <progress id="boss-health" value="30" max="30"></progress>
+      <span id="boss-pattern"></span>
+    </div>
+    <p id="status" role="status" hidden></p>
+  </header>
+
+  <section id="state-overlay" class="state-overlay" aria-labelledby="state-title" hidden>
+    <div class="state-card">
+      <h2 id="state-title"></h2>
+      <p id="state-description"></p>
+      <dl id="state-summary" class="state-summary" hidden>
+        <div><dt>Puntuación</dt><dd id="result-score"></dd></div>
+        <div><dt>Nivel alcanzado</dt><dd id="result-level"></dd></div>
+        <div><dt>Vidas restantes</dt><dd id="result-lives"></dd></div>
+      </dl>
+      <div class="state-actions">
+        <button id="next" class="primary" hidden>Siguiente nivel</button>
+        <button id="state-primary" class="primary" hidden></button>
+        <button id="state-menu">Volver al inicio</button>
+      </div>
+    </div>
+  </section>
+
+  <aside id="technical" aria-label="Panel técnico" hidden>
+    <h2 id="technical-title">Demostración</h2>
+    <p id="technical-stats"></p>
+    <pre id="shot-details"></pre>
+    <canvas id="shot-diagram" width="240" height="80" aria-label="Proyección del rayo sobre el plano mundial XZ" hidden></canvas>
+  </aside>
+
+  <footer id="game-controls" aria-label="Controles de partida" hidden>
+    <button id="pause" title="Pausar o continuar (P)">Pausar</button>
+    <button id="technical-mode" title="Cambiar el modo académico (T)">Modo · Normal</button>
+    <button id="technical-toggle" aria-controls="technical" aria-expanded="false" hidden>Ocultar datos</button>
+    <button id="fullscreen" aria-pressed="false">Pantalla completa</button>
+    <button type="button" data-dialog="controls-dialog">Controles</button>
+    <button id="exit">Inicio</button>
+  </footer>
+
+  <dialog id="controls-dialog" aria-labelledby="controls-title">
+    <form method="dialog" class="dialog-head"><h2 id="controls-title">Controles</h2><button aria-label="Cerrar controles">Cerrar</button></form>
+    <dl class="keys">
+      <dt>WASD o flechas</dt><dd>Mover la defensora</dd>
+      <dt>Clic o toque</dt><dd>Disparar con Raycasting</dd>
+      <dt>P</dt><dd>Pausar o continuar</dd>
+      <dt>T</dt><dd>Normal, Raycasting, cajas envolventes y wireframe</dd>
+    </dl>
+    <p>El combate está pensado para teclado y ratón. Puedes cambiar la vista y ocultar los datos técnicos desde la barra inferior.</p>
+    <div class="state-actions">
+      <button id="controls-fullscreen" aria-pressed="false">Pantalla completa</button>
+      <button id="reset" hidden>Reiniciar campaña</button>
+      <button id="controls-exit" hidden>Volver al inicio</button>
+    </div>
+  </dialog>
+
+  <dialog id="academic-dialog" aria-labelledby="academic-title">
+    <form method="dialog" class="dialog-head"><h2 id="academic-title">Computación Gráfica</h2><button aria-label="Cerrar información académica">Cerrar</button></form>
+    <p>Proyecto de la Universidad Nacional de Ingeniería. La misma campaña combina selección tridimensional por Raycasting y seguimiento de imagen con MindAR.</p>
+    <dl class="keys">
+      <dt>Raycasting</dt><dd>Del cursor en NDC a la intersección con una malla.</dd>
+      <dt>Geometría</dt><dd>Naves procedurales, transformaciones jerárquicas y sombreado Phong.</dd>
+      <dt>WebGL</dt><dd>Pulsos de energía en GLSL y sistemas de partículas.</dd>
+      <dt>Realidad aumentada</dt><dd>MindAR estima la pose de la imagen y coloca el anclaje de la partida.</dd>
+    </dl>
+    <p>Pulsa T durante la partida para explorar los modos de demostración.</p>
+  </dialog>
+
+  <dialog id="ar-dialog" aria-labelledby="ar-title">
+    <form method="dialog" class="dialog-head"><h2 id="ar-title">Realidad aumentada</h2><button aria-label="Cerrar preparación de AR">Cerrar</button></form>
+    <ol class="ar-steps">
+      <li><a href="./targets/game_target.png" download>Descarga la imagen objetivo</a> y ábrela completa en tu celular.</li>
+      <li>Activa la cámara y concede el permiso al navegador.</li>
+      <li>Muestra la imagen frente a la cámara hasta que aparezca la formación.</li>
+    </ol>
+    <details>
+      <summary>Usar otro archivo .mind</summary>
+      <label class="target-input">Archivo .mind <input id="target" type="file" accept=".mind"></label>
+      <a href="https://hiukim.github.io/mind-ar-js-doc/tools/compile/" target="_blank" rel="noopener">Compilar imagen</a>
+    </details>
+    <button id="ar-start" class="primary">Activar cámara</button>
+  </dialog>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
